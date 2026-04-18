@@ -5,17 +5,36 @@ import { useRouter } from 'next/navigation';
 export default function RegisterPage() {
   const router = useRouter();
 
-  const handleRegister = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
     const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
     const role = formData.get('role') as string;
 
-    localStorage.setItem('userLoggedIn', 'true');
-    if (email) localStorage.setItem('currentUserEmail', email);
-    localStorage.setItem('userRole', role === 'organizer' ? 'admin' : 'student');
-    
-    router.push(role === 'organizer' ? '/dashboard/organizer' : '/events');
+    try {
+      const res = await fetch('http://localhost:5000/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, role })
+      });
+      
+      const data = await res.json();
+      
+      if (res.ok) {
+        localStorage.setItem('userLoggedIn', 'true');
+        localStorage.setItem('userToken', data.token);
+        localStorage.setItem('currentUserEmail', data.email);
+        localStorage.setItem('userRole', data.role === 'organizer' ? 'admin' : 'student');
+        
+        router.push(data.role === 'organizer' ? '/dashboard/organizer' : '/events');
+      } else {
+        alert(data.message || 'Registration failed.');
+      }
+    } catch (err) {
+      alert('Network Error connecting to Eventra Backend.');
+    }
   };
 
   return (
@@ -30,6 +49,7 @@ export default function RegisterPage() {
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1">Full Name</label>
             <input 
+              name="name"
               type="text" 
               className="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2.5 focus:outline-none focus:border-brand-primary transition-colors text-white"
               placeholder="John Doe"
@@ -67,6 +87,7 @@ export default function RegisterPage() {
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1">Password</label>
             <input 
+              name="password"
               type="password" 
               className="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2.5 focus:outline-none focus:border-brand-primary transition-colors text-white"
               placeholder="••••••••"

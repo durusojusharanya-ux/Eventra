@@ -5,22 +5,39 @@ import { useRouter } from 'next/navigation';
 export default function LoginPage() {
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
-    
-    // Simulate successful login dynamically
-    localStorage.setItem('userLoggedIn', 'true');
-    if (email) localStorage.setItem('currentUserEmail', email);
-    
-    if (email && email.includes('admin')) {
-      localStorage.setItem('userRole', 'admin');
-    } else {
-      localStorage.setItem('userRole', 'student');
-    }
+    const password = formData.get('password') as string;
 
-    router.push(email && email.includes('admin') ? '/dashboard/organizer' : '/events');
+    try {
+      const res = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      
+      const data = await res.json();
+      
+      if (res.ok) {
+        // Feature 8: Security Link established
+        localStorage.setItem('userLoggedIn', 'true');
+        localStorage.setItem('userToken', data.token);
+        localStorage.setItem('currentUserEmail', data.email);
+        localStorage.setItem('userRole', data.role === 'organizer' ? 'admin' : 'student');
+        
+        if (data.isOffline) {
+          alert('CONNECTED: Zero-Config Resilience Mode Activated.');
+        }
+
+        router.push(data.role === 'organizer' ? '/dashboard/organizer' : '/events');
+      } else {
+        alert(data.message || 'Login failed. Check server status.');
+      }
+    } catch (err) {
+      alert('CRITICAL: Authentication Server Unreachable. Please check your backend connection.');
+    }
   };
 
   return (
@@ -45,6 +62,7 @@ export default function LoginPage() {
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1">Password</label>
             <input 
+              name="password"
               type="password" 
               className="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2.5 focus:outline-none focus:border-brand-primary transition-colors text-white"
               placeholder="••••••••"

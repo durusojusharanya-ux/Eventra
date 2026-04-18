@@ -1,36 +1,64 @@
+'use client';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { Outfit } from 'next/font/google';
 
-// Helper to fetch events
-async function getEvents() {
-  try {
-    const res = await fetch('http://localhost:5000/api/events', { cache: 'no-store' });
-    if (!res.ok) {
-      throw new Error('Failed to fetch events');
+const outfit = Outfit({ subsets: ['latin'] });
+
+export default function EventsPage() {
+  const [events, setEvents] = useState<any[]>([]);
+  const [filteredEvents, setFilteredEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentCategory, setCurrentCategory] = useState('all');
+  const [userRole, setUserRole] = useState<string>('');
+
+  const fetchEvents = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/events');
+      const data = await res.json();
+      if (data.success) {
+        setEvents(data.data);
+        setFilteredEvents(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch events');
+    } finally {
+      setLoading(false);
     }
-    return res.json();
-  } catch (error: any) {
-    console.error('Backend fetch failed, returning mock data:', error.message);
-    const mockEvents = [
-      { _id: '1', title: 'Global Hackathon 2026', description: 'A 48-hour global hackathon covering AI, Web3, and Open Source apps.', category: 'technical', date: '2026-06-15T09:00:00Z', capacity: 1000, isPaid: false, price: 0 },
-      { _id: '2', title: 'Cultural Night: Aurora', description: 'A vibrant night of music, dance, and art. Experience the vibe.', category: 'cultural', date: '2026-05-10T18:00:00Z', capacity: 2000, isPaid: true, price: 150 },
-      { _id: '3', title: 'TechX Symposium', description: 'Annual technology symposium on cloud computing and scaling.', category: 'technical', date: '2026-05-20T10:00:00Z', capacity: 300, isPaid: true, price: 250 },
-      { _id: '4', title: 'Varsity Sports Meet', description: 'Inter-college sports tournament spanning tracks and basketball.', category: 'sports', date: '2026-04-28T08:00:00Z', capacity: 5000, isPaid: false, price: 0 },
-      { _id: '5', title: 'AI & Robotics Workshop', description: 'Hands-on workshop teaching Machine Learning and robotics.', category: 'workshop', date: '2026-05-02T10:00:00Z', capacity: 50, isPaid: true, price: 400 },
-      { _id: '6', title: 'Electronic Music Fest', description: 'Spectacular evening featuring top electronic DJs and laser shows.', category: 'cultural', date: '2026-08-20T20:00:00Z', capacity: 3000, isPaid: true, price: 500 }
-    ];
-    return { data: mockEvents }; // Return mock data on failure to display UI
-  }
-}
+  };
 
-export default async function EventsPage(props: { searchParams?: Promise<{ category?: string }> }) {
-  const searchParams = props.searchParams ? await props.searchParams : {};
-  const currentCategory = searchParams?.category || 'all';
+  useEffect(() => {
+    fetchEvents();
+    setUserRole(localStorage.getItem('userRole') || '');
+  }, []);
 
-  const { data: events } = await getEvents();
+  useEffect(() => {
+    if (currentCategory === 'all') {
+      setFilteredEvents(events);
+    } else {
+      setFilteredEvents(events.filter(e => e.category === currentCategory));
+    }
+  }, [currentCategory, events]);
 
-  const filteredEvents = currentCategory === 'all' 
-    ? events 
-    : events.filter((e: any) => e.category === currentCategory);
+  const handleDeleteEvent = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this event? This action cannot be undone.')) return;
+    
+    try {
+      const res = await fetch(`http://localhost:5000/api/events/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('userToken')}`
+        }
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert('Event deleted by Admin.');
+        fetchEvents();
+      }
+    } catch (err) {
+      alert('Failed to delete event.');
+    }
+  };
 
   const categories = [
     { id: 'all', label: 'All Events' },
@@ -40,81 +68,107 @@ export default async function EventsPage(props: { searchParams?: Promise<{ categ
     { id: 'workshop', label: 'Workshops' },
   ];
 
+  if (loading) return <div className="p-20 text-center animate-pulse text-brand-primary font-bold">Initializing Event Feed...</div>;
+
   return (
-    <div className="w-full">
-      <div className="mb-6 p-6 glass-panel flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-slide-up">
+    <div className="w-full relative">
+      {/* Background Blobs for depth */}
+      <div className="absolute top-0 right-0 mesh-blob bg-brand-primary/10 -z-10" />
+      <div className="absolute bottom-0 left-0 mesh-blob bg-brand-secondary/10 -z-10 w-[300px] h-[300px]" />
+
+      <div className="mb-12 p-8 glass-panel flex flex-col md:flex-row justify-between items-start md:items-center gap-6 animate-slide-up border-brand-primary/20">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight mb-2" style={{ fontFamily: 'var(--font-outfit)' }}>Discover Events</h1>
-          <p className="text-gray-400">Find your next technical workshop or cultural fest.</p>
+          <h1 className={`text-4xl font-black tracking-tighter mb-2 ${outfit.className}`}>Discover Events</h1>
+          <p className="text-gray-400 font-medium">Find your next technical workshop or high-octane cultural fest.</p>
         </div>
-        <div className="flex gap-2 w-full md:w-auto">
+        <div className="flex gap-3 w-full md:w-auto">
           <input 
             type="text" 
             placeholder="Search events..." 
-            className="bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-brand-primary transition-colors w-full md:w-64"
+            className="bg-white/5 border border-white/10 rounded-full px-6 py-3 text-sm focus:outline-none focus:border-brand-primary transition-all w-full md:w-72 focus:ring-4 focus:ring-brand-primary/10"
           />
-          <button className="btn-primary">Search</button>
+          <button className="btn-primary py-3 px-8 text-xs uppercase tracking-widest font-bold">Search</button>
         </div>
       </div>
 
       {/* Category Tabs */}
-      <div className="flex flex-wrap gap-3 mb-8 animate-fade-in" style={{ animationDelay: '0.1s' }}>
+      <div className="flex flex-wrap gap-4 mb-12">
         {categories.map((cat) => (
-          <Link 
+          <button 
             key={cat.id} 
-            href={cat.id === 'all' ? '/events' : `/events?category=${cat.id}`}
-            className={`px-5 py-2 rounded-full text-sm font-medium transition-all ${
+            onClick={() => setCurrentCategory(cat.id)}
+            className={`px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest transition-all border ${
               currentCategory === cat.id 
-                ? 'bg-brand-primary text-white shadow-[0_0_15px_rgba(126,34,206,0.4)]' 
-                : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-white/5'
+                ? 'bg-brand-primary text-white border-brand-primary shadow-[0_0_20px_rgba(126,34,206,0.4)]' 
+                : 'bg-white/5 text-gray-500 hover:text-white border-white/5 hover:border-white/20'
             }`}
           >
             {cat.label}
-          </Link>
+          </button>
         ))}
       </div>
 
-      {filteredEvents.length === 0 ? (
-        <div className="glass-panel p-10 text-center text-gray-400 animate-slide-up" style={{ animationDelay: '0.2s' }}>
-          No events found in the "{currentCategory}" category.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-slide-up" style={{ animationDelay: '0.2s' }}>
-          {filteredEvents.map((event: any, i: number) => (
-            <div key={event._id} className="glass-panel overflow-hidden group hover:shadow-[0_0_20px_rgba(126,34,206,0.2)] transition-shadow duration-300 flex flex-col h-full fade-in" style={{ animationDelay: `${0.1 * i}s` }}>
-              <div className="h-48 bg-gradient-to-br from-gray-800 to-brand-muted relative object-cover flex-shrink-0 flex items-center justify-center">
-                <span className="text-white/10 uppercase tracking-widest text-xl font-bold">EVENTRA</span>
-                <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full text-xs font-medium border border-white/10 uppercase tracking-wide">
-                  {event.category}
-                </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
+        {filteredEvents.map((event: any, i: number) => (
+          <div key={event._id} className="premium-card group hover:shadow-[0_0_40px_rgba(126,34,206,0.15)] animate-fade-in" style={{ animationDelay: `${0.1 * i}s` }}>
+            <div className="h-56 bg-brand-muted/50 overflow-hidden relative">
+              <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/80 to-transparent z-10" />
+              <div className="w-full h-full bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
+                <span className="text-white/5 font-black text-6xl tracking-tighter select-none">EVENTRA</span>
               </div>
-              <div className="p-5 flex flex-col flex-grow">
-                <h3 className="text-xl font-bold group-hover:text-brand-primary transition-colors mb-2 line-clamp-1">
-                  {event.title}
-                </h3>
-                <p className="text-sm text-gray-400 mb-4 line-clamp-2">
-                  {event.description}
-                </p>
-                <div className="mt-auto">
-                  <div className="flex items-center gap-2 mb-4 text-xs text-brand-secondary">
-                    <span>{new Date(event.date).toLocaleDateString()}</span>
-                    <span>•</span>
-                    <span>{event.capacity} capacity</span>
+              
+              {/* Feature 1: Admin Overlay */}
+              {userRole === 'admin' && (
+                <div className="absolute top-4 left-4 z-20">
+                  <button 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleDeleteEvent(event._id);
+                    }}
+                    className="px-3 py-1.5 bg-red-500/80 hover:bg-red-600 rounded-lg text-white font-black text-[9px] uppercase tracking-tighter shadow-xl transition-all hover:scale-110 border border-red-500"
+                  >
+                    🗑️ Admin Nucleate
+                  </button>
+                </div>
+              )}
+
+              <div className="absolute top-4 right-4 z-20 bg-brand-dark/60 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-black border border-white/20 uppercase tracking-widest text-brand-secondary shadow-lg">
+                {event.category}
+              </div>
+            </div>
+            
+            <div className="p-6 flex flex-col flex-grow">
+              <h3 className={`text-2xl font-bold group-hover:text-brand-primary transition-colors mb-3 line-clamp-1 ${outfit.className}`}>
+                {event.title}
+              </h3>
+              <p className="text-sm text-gray-400 mb-6 line-clamp-2 leading-relaxed">
+                {event.description}
+              </p>
+              <div className="mt-auto">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1">Date & Time</span>
+                    <span className="text-xs font-bold text-white">{new Date(event.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}</span>
                   </div>
-                  <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                    <span className={`font-bold ${event.isPaid ? 'text-brand-accent' : 'text-emerald-400'}`}>
-                      {event.isPaid ? `₹${event.price}` : 'FREE'}
-                    </span>
-                    <Link href={`/events/${event._id}`} className="text-sm hover:text-white transition-colors underline underline-offset-4">
-                      Book Now
-                    </Link>
+                  <div className="flex flex-col items-end text-right">
+                    <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1">Availability</span>
+                    <span className="text-xs font-bold text-brand-secondary">{event.capacity} Slots</span>
                   </div>
+                </div>
+                
+                <div className="flex items-center justify-between pt-6 border-t border-white/5">
+                  <span className={`text-xl font-black ${event.isPaid ? 'text-brand-accent' : 'text-emerald-400'}`}>
+                    {event.isPaid ? `₹${event.price}` : 'FREE'}
+                  </span>
+                  <Link href={`/events/${event._id}`} className="btn-primary py-2 px-6 text-[10px] uppercase tracking-widest font-black shadow-none hover:shadow-lg">
+                    Ticket details
+                  </Link>
                 </div>
               </div>
             </div>
-          ))}
-        </div>
-      )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

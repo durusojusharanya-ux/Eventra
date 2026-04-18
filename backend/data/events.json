@@ -1,0 +1,58 @@
+[
+  {
+    "_id": "65f1a2b3c4d5e6f7a8b9c0d1",
+    "title": "Global Hackathon 2026",
+    "description": "A 48-hour global hackathon covering AI, Web3, and Open Source. Join hackers from around the world to build the future.",
+    "category": "technical",
+    "date": "2026-06-15T09:00:00Z",
+    "venue": "Main Campus / Online",
+    "capacity": 1000,
+    "registeredCount": 42,
+    "isPaid": false,
+    "price": 0,
+    "status": "upcoming",
+    "isLocal": true
+  },
+  {
+    "_id": "65f1a2b3c4d5e6f7a8b9c0d3",
+    "title": "Cultural Night: Aurora",
+    "description": "A vibrant night of music, dance, and art. Experience the cultural diversity of our campus community with bands and DJs.",
+    "category": "cultural",
+    "date": "2026-05-10T18:00:00Z",
+    "venue": "Open Air Theatre",
+    "capacity": 2000,
+    "registeredCount": 150,
+    "isPaid": true,
+    "price": 150,
+    "status": "upcoming",
+    "isLocal": true
+  },
+  {
+    "_id": "65f1a2b3c4d5e6f7a8b9c0d4",
+    "title": "Varsity Sports Meet",
+    "description": "Inter-college sports tournament spanning tracks, football, and basketball. Witness the clash of the best athletes.",
+    "category": "sports",
+    "date": "2026-04-28T08:00:00Z",
+    "venue": "University Stadium",
+    "capacity": 5000,
+    "registeredCount": 89,
+    "isPaid": false,
+    "price": 0,
+    "status": "upcoming",
+    "isLocal": true
+  },
+  {
+    "_id": "65f1a2b3c4d5e6f7a8b9c0d5",
+    "title": "AI & Robotics Workshop",
+    "description": "Hands-on workshop teaching the fundamentals of Machine Learning and autonomous robotics using Python and TensorFlow.",
+    "category": "workshop",
+    "date": "2026-05-02T10:00:00Z",
+    "venue": "Lab 4B",
+    "capacity": 50,
+    "registeredCount": 12,
+    "isPaid": true,
+    "price": 400,
+    "status": "upcoming",
+    "isLocal": true
+  }
+]

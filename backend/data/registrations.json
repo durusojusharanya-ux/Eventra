@@ -1,0 +1,15 @@
+[
+  {
+    "userId": "65f1a2b3c4d5e6f7a8b9c0d2",
+    "eventId": "65f1a2b3c4d5e6f7a8b9c0d1",
+    "status": "confirmed",
+    "paymentStatus": "na",
+    "qrCode": "QR_CODE_65f1a2b3c4d5e6f7a8b9c0d1_65f1a2b3c4d5e6f7a8b9c0d2_Resilient_Test_Student_1776255889953",
+    "attendeeName": "Resilient Test Student",
+    "eventTitle": "Event",
+    "_id": "local_1776255889954_yr3hvnell",
+    "createdAt": "2026-04-15T12:24:49.954Z",
+    "updatedAt": "2026-04-15T12:24:49.954Z",
+    "isLocal": true
+  }
+]
